@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Signal">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Signal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0b0b0b,#f2f2f2);--mut:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#0b0b0b,#f2f2f2);--soft:light-dark(#efefef,#1d1d1d);--red:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;background:none}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-top:10px solid var(--line)}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-top:18px}
+h1{font-size:clamp(36px,9vw,52px);line-height:1.05;margin:0;font-weight:800;font-stretch:112%;letter-spacing:-.02em}
+h1 b{color:var(--red)}
+.top p{margin:0;color:var(--mut);font-size:14px}
+.views{display:flex;gap:2px;margin:14px 0 0;border-bottom:2px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.views button{flex:none;padding:0 12px;font-weight:700;border-bottom:4px solid transparent;margin-bottom:-2px}
+.views button[aria-pressed=true]{border-color:var(--red)}
+.cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:13px;margin-left:4px}
+</style>
+<header class="w">
+  <div class="top">
+    <h1>Signal<b>.</b></h1>
+    <p>Only the informative stuff</p>
+  </div>
+  <nav class="views" aria-label="Views">
+    <button id="vFind" aria-pressed="true">Find</button>
+    <button id="vSaved" aria-pressed="false">Saved <span class="cnt" id="savedCnt">0</span></button>
+    <button id="vGerman" aria-pressed="false">German</button>
+    <button id="vDrive" aria-pressed="false">Drive</button>
+    <button id="vSet" aria-pressed="false">Settings</button>
+  </nav>
+</header>
+
+<style>
+.cats{display:flex;gap:8px;padding:14px 0 6px}
+.cats button{flex:none;display:flex;gap:8px;align-items:baseline;padding:0 14px;border:2px solid var(--line);border-radius:0;font-weight:700;white-space:nowrap}
+.cats button span{font-size:13px;color:var(--mut);font-weight:600}
+.cats button[aria-pressed=true]{background:var(--line);color:var(--bg)}
+.cats button[aria-pressed=true] span{color:var(--red)}
+.ask{display:flex;gap:8px;margin:10px 0}
+.ask input{flex:1;font-size:16px;min-height:48px;padding:0 14px;border:2px solid var(--line);background:var(--bg)}
+.ask button{padding:0 18px;background:var(--red);color:#fff;font-weight:800}
+.subs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.subs button{min-height:40px;padding:0 12px;background:var(--soft);font-size:15px}
+.subs button.on{background:var(--red);color:#fff}
+.subs button.had::after{content:"•";color:var(--red);margin-left:6px}
+.subs button.on.had::after{color:#fff}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+</style>
+<section id="find" class="w">
+  <div class="cats scroll" id="cats" role="group" aria-label="Subjects"></div>
+  <form class="ask" id="ask">
+    <input id="q" type="search" placeholder="Or search any topic…" aria-label="Search a topic" enterkeyhint="search">
+    <button type="submit">Go</button>
+  </form>
+  <div class="subs" id="subs"></div>
+  <p class="note">A red dot means results are already stored on this phone and open instantly.</p>
+</section>
+
+<style>
+.res{margin-top:18px;border-top:4px solid var(--line)}
+.rh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:14px 0 6px}
+.rh h2{margin:0;font-size:clamp(26px,6vw,38px);line-height:1.05;font-weight:800;font-stretch:108%}
+.rh small{color:var(--mut);font-size:13px}
+.types{display:flex;gap:6px;margin:4px 0 10px}
+.types button{flex:none;min-height:36px;padding:0 12px;border:1.5px solid var(--line);font-size:14px;font-weight:600}
+.types button[aria-pressed=true]{background:var(--line);color:var(--bg)}
+.list{list-style:none;margin:0;padding:0;counter-reset:n}
+.item{display:grid;grid-template-columns:minmax(0,56px) minmax(0,1fr) auto;gap:12px;padding:16px 0;border-bottom:1px solid var(--soft);counter-increment:n}
+.item::before{content:counter(n);font-size:40px;line-height:1;font-weight:800;font-stretch:120%;color:var(--red)}
+.item a{color:var(--ink);font-weight:700;font-size:17px;text-decoration:none;line-height:1.3}
+.item a:hover{text-decoration:underline}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mut);margin:4px 0}
+.meta .t{color:var(--red);font-weight:700}
+.why{margin:4px 0 0;font-size:15px}
+.save{width:44px;height:44px;display:grid;place-items:center;align-self:start;color:var(--mut);border:1.5px solid var(--soft);border-radius:50%}
+.save svg{width:20px;height:20px}
+.save[aria-pressed=true]{color:var(--red);border-color:var(--red)}
+.empty{padding:28px 0;color:var(--mut)}
+.busy{padding:24px 0;font-weight:600}
+.busy i{display:block;height:4px;background:var(--soft);margin-top:10px;overflow:hidden}
+.busy i::after{content:"";display:block;height:100%;width:30%;background:var(--red);animation:sl 1.2s infinite ease-in-out}
+@keyframes sl{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+.again{margin-top:8px;padding:0 14px;border:2px solid var(--line);font-weight:700}
+</style>
+<section class="w res" id="out" aria-live="polite">
+  <div class="empty">Tap a subtopic above to find the most informative videos, articles, threads and podcasts on it.</div>
+</section>
+
+<style>
+#german{padding-top:14px}
+.gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
+.gh h2{margin:0;font-size:clamp(28px,7vw,42px);line-height:1.05;font-weight:800;font-stretch:110%}
+.gh p{margin:0;color:var(--mut);font-size:14px}
+.glv{border-top:4px solid var(--line);padding-top:12px;margin-top:18px}
+.glh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.glh b{font-size:22px;font-weight:800}.glh b span{color:var(--red);font-weight:700;font-size:16px;margin-left:6px}
+.glh small{color:var(--mut);font-size:13px}
+.gbar{height:6px;background:var(--soft);margin:10px 0 6px}.gbar i{display:block;height:100%;background:var(--red)}
+.gunits{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 18px}
+.gunits button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;min-height:58px;border-bottom:1px solid var(--soft)}
+.gn{font-size:26px;font-weight:800;font-stretch:120%;color:var(--red);width:38px;flex:none}
+.gt{flex:1;font-weight:600}
+.gok{width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;flex:none}.gok svg{width:16px;height:16px}
+.gsc{font-size:13px;color:var(--mut)}
+.gback{display:flex;align-items:center;gap:6px;font-weight:700;padding:0 4px 0 0}.gback svg{width:22px;height:22px}
+.gtabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:16px}
+.gtabs button{padding:0 14px;font-weight:700;border-bottom:4px solid transparent;margin-bottom:-2px}
+.gtabs button[aria-pressed=true]{border-color:var(--red)}
+.gnotes p{max-width:68ch;margin:0 0 12px;font-size:17px}
+#german h3{font-size:20px;margin:22px 0 6px}
+.gex{list-style:none;margin:0;padding:0}
+.gex li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--soft)}
+.gex b{display:block;font-size:18px}.gex span{color:var(--mut)}
+.gsay{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1.5px solid var(--soft);border-radius:50%;color:var(--ink)}.gsay svg{width:20px;height:20px}
+.gnext{margin-top:20px;min-height:52px;padding:0 22px;background:var(--line);color:var(--bg);font-weight:800}
+.gcard{width:100%;min-height:200px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;border:2px solid var(--line);padding:20px;text-align:center}
+.gcard b{font-size:clamp(28px,8vw,44px);line-height:1.1;font-weight:800}.gcard span{font-size:18px}.gcard .gm{color:var(--mut);font-size:15px}
+.gcard.done b{color:var(--red)}
+.gcount{color:var(--mut);font-size:14px;margin:0 0 10px}
+.grow{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.gbtn{flex:1;min-height:52px;padding:0 16px;border:2px solid var(--line);font-weight:800}.gbtn.red{background:var(--red);border-color:var(--red);color:#fff}
+.gtop{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:4px 0 8px}
+.gbox{border:2px solid var(--line);padding:16px}
+.gbox b{font-size:21px;font-weight:800}.gbox p{margin:6px 0 12px;color:var(--mut);font-size:15px}
+.gbox .gbtn{width:100%}.gbtn:disabled{opacity:.4;cursor:default}
+.glvl{display:flex;gap:6px;margin-bottom:8px}.glvl button{flex:1;min-height:44px;border:1.5px solid var(--line);font-weight:800}.glvl button[aria-pressed=true]{background:var(--line);color:var(--bg)}
+.gmf{display:flex;gap:6px}.gmf input{flex:1;min-height:52px;padding:0 12px;font-size:16px;border:1.5px solid var(--line);background:var(--bg)}.gmf .gbtn{flex:none;width:auto}
+#gmOut{border-top:4px solid var(--line);margin-top:14px}#gmOut:empty{display:none}
+.gq{font-size:20px;font-weight:700;margin:0 0 12px;max-width:60ch}
+.gopts{display:grid;gap:8px}
+.gopts button{min-height:52px;text-align:left;padding:10px 14px;border:2px solid var(--soft);font-size:17px}
+.gopts button.right{border-color:#1a7f37;background:light-dark(#e7f5ea,#0f2a17)}
+.gopts button.wrong{border-color:var(--red);background:light-dark(#fde8ec,#2d0e14)}
+.gopts button:disabled{color:var(--ink);cursor:default}
+.gexp{margin:12px 0 0;font-size:16px;max-width:68ch}
+</style>
+<section id="german" class="w" hidden aria-live="polite"></section>
+
+<style>
+#drive{background:#0b0b0b;color:#f2f2f2;padding:18px 16px 28px;margin-top:14px}
+#drive[hidden]{display:none}
+.dw{max-width:900px;margin:0 auto}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dh h2{margin:0;font-size:clamp(30px,7vw,44px);line-height:1.05;font-weight:800;font-stretch:112%}
+.dh p{margin:0;color:#9a9a9a;font-size:14px}
+.dcats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:16px 0}
+.dcats button{min-height:64px;border:2px solid #f2f2f2;color:#f2f2f2;font-size:19px;font-weight:800;text-align:left;padding:0 14px}
+.dcats button[aria-pressed=true]{background:#f2f2f2;color:#0b0b0b}
+.dctl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.dctl button{min-height:96px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:20px;font-weight:700;letter-spacing:.01em;color:#f2f2f2;background:#1c1c1c;border:1.5px solid #333;border-radius:20px}
+.dctl button svg{width:30px;height:30px}
+.dctl #dPlay{background:#f2f2f2;color:#0b0b0b;border-color:#f2f2f2}
+.dctl #dPlay[data-on]{background:var(--red);color:#fff;border-color:var(--red)}
+.dtabs{display:flex;gap:4px;margin:16px 0 0;border-bottom:1.5px solid #333}
+.dtabs button{color:#9a9a9a;font-weight:700;font-size:18px;padding:0 16px;border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.dtabs button[aria-pressed=true]{color:#f2f2f2;border-color:var(--red)}
+.park{margin:18px 0 0;padding:20px;border:1.5px solid #333;border-radius:20px}
+.park b{display:block;font-size:24px;line-height:1.15}
+.park p{color:#9a9a9a;margin:8px 0 14px}
+.park button{min-height:64px;padding:0 24px;border-radius:16px;background:#f2f2f2;color:#0b0b0b;font-weight:800;font-size:18px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:16px}
+.vcard{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:150px;padding:16px;border-radius:18px;background:#1c1c1c;border:1.5px solid #333;color:#f2f2f2;text-decoration:none}
+.vcard b{font-size:18px;line-height:1.25}
+.vcard span{display:flex;justify-content:space-between;align-items:center;color:#9a9a9a;font-size:14px}
+.vcard span i{font-style:normal;color:var(--red);font-weight:700}
+.vcard svg{width:20px;height:20px;color:#f2f2f2}
+.vbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;color:#9a9a9a;font-size:14px}
+.vbar button{color:#f2f2f2;border:1.5px solid #333;border-radius:12px;padding:0 14px;font-weight:700}
+.dnow{margin:18px 0 0;border-top:4px solid var(--red);padding-top:12px}
+.dnow b{display:block;font-size:clamp(24px,6vw,34px);line-height:1.1;font-weight:800}
+.dnow small{display:block;color:#9a9a9a;font-size:15px;margin-top:6px}
+.dnow p{font-size:17px;color:#cfcfcf;margin:10px 0 0;max-height:9.5em;overflow:auto;white-space:pre-line}
+.dauto{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:16px;min-height:44px}
+.dauto input{width:24px;height:24px;accent-color:var(--red)}
+.dwarn{font-size:13px;color:#9a9a9a;margin:14px 0 0}
+</style>
+<section id="drive" hidden aria-live="polite"><div class="dw">
+  <div class="dh"><h2>Drive mode</h2><p>Spoken briefings, eyes on the road</p></div>
+  <div class="dcats" id="dcats" role="group" aria-label="Subject"></div>
+  <nav class="dtabs" aria-label="Drive views"><button id="tListen" aria-pressed="true">Listen</button><button id="tTheater" aria-pressed="false">Theater</button></nav>
+  <div id="listen">
+  <div class="dctl" style="margin-top:16px">
+    <button id="dPlay"></button>
+    <button id="dNext" aria-label="Next topic"></button>
+    <button id="dStop" aria-label="Stop"></button>
+  </div>
+  <label class="dauto"><input type="checkbox" id="dAuto" checked> Keep going to the next topic automatically</label>
+  <div class="dnow" id="dnow"><b>Pick a subject, then tap Play</b><small>Each briefing is a 2-minute spoken explainer on one subtopic.</small></div>
+  </div>
+  <div id="theater" hidden>
+    <div class="park" id="park"><b>Theater is for when you're parked</b><p>Like the theater mode in a Tesla, videos are only for when the car is in park, or for passengers. While you're driving, use Listen.</p><button id="parked">I'm parked</button></div>
+    <div id="vids" hidden></div>
+  </div>
+  <p class="dwarn">Set this up before you start driving. Audio plays through your car speakers over CarPlay or Bluetooth while your phone stays on this screen.</p>
+</div></section>
+
+<style>
+#settings{padding-top:16px}
+#settings h2{margin:0 0 4px;font-size:clamp(28px,7vw,42px);line-height:1.05;font-weight:800;font-stretch:110%}
+.sbox{border:2px solid var(--line);padding:16px;margin-top:14px}
+.sbox b{font-size:20px}.sbox p,.sbox li{color:var(--mut);font-size:15px;max-width:70ch}
+.sbox ol{padding-left:20px;margin:8px 0}
+.sbox label{display:block;font-weight:700;margin:12px 0 4px}
+.sbox input,.sbox textarea{width:100%;min-height:50px;padding:0 12px;font-size:16px;border:1.5px solid var(--line);background:var(--bg)}
+.sbox textarea{height:110px;padding:10px;font:13px/1.4 monospace}
+.sbox .gbtn{margin-top:12px;width:100%}
+.sok{color:#1a7f37!important;font-weight:700}
+</style>
+<section id="settings" class="w" hidden>
+  <h2>Settings</h2>
+  <div class="sbox"><b>YouTube key</b><p>Powers search and the in-app player. Free, about 50 topic searches a day.</p>
+    <ol><li>Go to console.cloud.google.com and sign in.</li><li>Create a project, then open APIs &amp; Services → Library → YouTube Data API v3 → Enable.</li><li>Credentials → Create credentials → API key. Restrict it to “Websites” with your github.io address.</li></ol>
+    <label for="kYT">YouTube API key</label><input id="kYT" type="password" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="sbox"><b>Claude key (optional)</b><p>Adds searches across Reddit, podcasts and articles, plus spoken topic briefings and fresh German quizzes. Get one at console.anthropic.com. It's billed per use.</p>
+    <label for="kCl">Claude API key</label><input id="kCl" type="password" autocomplete="off" spellcheck="false">
+    <button class="gbtn red" id="kSave">Save keys</button><p id="kMsg"></p>
+  </div>
+  <div class="sbox"><b>Bring over your data</b><p>In the Claude version of Signal, tap “Copy my data” at the bottom, then paste it here.</p>
+    <textarea id="imp" aria-label="Paste data"></textarea><button class="gbtn" id="impGo">Import</button><p id="impMsg"></p>
+  </div>
+</section>
+
+<style>
+footer{margin-top:40px;background:var(--line);color:var(--bg);padding:20px 0 30px;font-size:14px}
+footer p{margin:0 0 6px;max-width:70ch}
+footer b{color:var(--red)}
+.expb{min-height:44px;padding:0 16px;border:1.5px solid var(--bg);color:var(--bg);font-weight:700;margin-top:6px}
+#expTxt{width:100%;height:90px;margin-top:8px;font:12px/1.4 monospace;background:#222;color:#eee;border:0;padding:8px}
+</style>
+<footer><div class="w">
+  <p><b>How it filters.</b> With a Claude key, each search looks across YouTube, Reddit, podcasts and long-form articles. With only a YouTube key, it searches YouTube, then keep only sources that teach something: lectures, explainers, deep dives and expert threads. Shorts, reaction videos, rage bait and listicle clickbait are dropped.</p>
+  <p>Results, saved items and German progress stay on this phone, and the app opens without internet. Anything you've loaded is there offline.</p>
+</div></footer>
+
+<style>
+#mp{position:fixed;z-index:50;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));background:#0b0b0b;color:#f2f2f2;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.45);overflow:hidden;display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;align-items:center;gap:10px;max-width:640px;margin:0 auto}
+#mp[hidden]{display:none}
+#mpv{aspect-ratio:16/9;background:#000}
+#mpv iframe{width:100%;height:100%;border:0;display:block}
+#mpt{font-size:14px;font-weight:700;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#mpb{display:flex}
+#mpb button{width:44px;height:44px;display:grid;place-items:center;color:#f2f2f2}
+#mpb svg{width:22px;height:22px}
+#mp.full{left:0;right:0;top:0;bottom:0;border-radius:0;max-width:none;grid-template-columns:1fr;align-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#mp.full #mpv{width:100%}
+#mp.full #mp-info{padding:12px 16px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+#mp.full.short #mpv{aspect-ratio:9/16;max-height:78vh;width:auto;justify-self:center}
+#mp-info{display:contents}
+body.mpon footer{padding-bottom:110px}
+</style>
+<div id="mp" hidden role="region" aria-label="Video player"><div id="mpv"></div><div id="mp-info"><div id="mpt"></div><div id="mpb"><button id="mpX" aria-label="Expand"></button><button id="mpC" aria-label="Close"></button></div></div></div>
+<script>
+{
+const CATS=[
+ ["Psychology","Psychology and human behavior",["Consciousness and automatic processes","Neuroplasticity","Information processing","Emotion and reasoning","Memory and attention","Cognitive biases","Conformity and groupthink","Social proof and peer pressure","The bystander effect","Attribution and attachment","Social conditioning","Personality","Social identity","Cognitive dissonance","Behavioral and social psychology","Decision making","Learned helplessness","Social influence","Intrinsic and extrinsic motivation","Perception of reality","Habit formation"]],
+ ["Economics","Economics and economic systems",["Micro and macroeconomics","Supply and demand","Inflation and deflation","Interest rates and opportunity cost","Market structures","Fiscal and monetary policy","GDP and economic growth","Recessions and economic cycles","Income inequality","The global economy","Comparative economic systems","Classical and Keynesian economics","Behavioral economics","Game theory","Monopolies and oligopolies","Purchasing power","Labor economics","Economic development","International monetary systems","The informal economy","Consumer behavior","Public goods and externalities","Scarcity"]],
+ ["History","History and civilizations",["Mesopotamia","The Byzantine Empire","The Ottoman Empire","The Mongol Empire","The Persian Empire","The Gupta Empire","The Han dynasty","The Aztec civilization","The Maya civilization","The Protestant Reformation","The transatlantic slave trade","The Meiji Restoration","The unification of Germany","The history of world trade"]],
+ ["Geopolitics","Geopolitics and international relations",["Political geography","Nation-states and sovereignty","Geopolitical power","The UN, WTO and IMF","Diplomacy and foreign policy","International trade","Soft power and hard power","Military alliances","Territorial disputes","Natural resources and energy","Economic sanctions","Shifts in global power","Realism and liberalism","Borders and sea routes","The Thucydides trap","Strategic chokepoints","Nuclear deterrence","Regional hegemony","The Global South","Multilateralism","International law","Refugees","Economic interdependence","The security dilemma"]],
+ ["Politics","Politics and government",["Political ideologies","Democracy and authoritarianism","Institutions and separation of powers","Constitutional law","Legislative, executive and judicial branches","Electoral systems","Public policy","Political economy","Corruption and governance","Civil liberties and human rights","Political representation","Federal and unitary states","Populism and nationalism","Polarization","Interest groups and lobbying","Bureaucracy","Judicial review","Political legitimacy","Civil disobedience","Election campaigns","Decentralization","Accountability","Propaganda and public opinion","The welfare state"]],
+ ["Language","Language and literature",["Linguistics","Sociolinguistics","Psycholinguistics","Language acquisition","Shakespeare","Postcolonial literature","Literary criticism","Semantics","Pragmatics","Code-switching","How languages evolve","Media and communication","Modern poetry"]],
+ ["Science","Science",["Genetics","Evolution","Neuroscience","Human physiology","Microbiology","Immunology","Quantum mechanics","Thermodynamics","Astrophysics","Climate change","Biotechnology"]],
+ ["Tech","Information technology",["Computer science","Programming logic","Algorithms and data structures","Artificial intelligence","Machine learning","Deep learning","Cybersecurity","Cryptography","Data science","Cloud computing","Blockchain","Human-computer interaction"]]
+];
+const I={
+ play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>',
+ pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor"/></svg>',
+ next:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l10-7zM17 5h2.5v14H17z" fill="currentColor"/></svg>',
+ stop:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>',
+ mark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+ marked:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+ check:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ back:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ speak:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+ ext:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const TYPES=["All","Video","Short","Article","Thread","Podcast"];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okUrl=u=>/^https:\/\//i.test(u||"")?u:"";
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+let cat=ls.get("sig.cat",0), cache=ls.get("sig.cache",{}), saved=ls.get("sig.saved",[]), view="find", cur=null, type="All", busy=false;
+const NOBRIEF="Topic briefings need a Claude key in Settings. German lessons work without one.";
+
+const KEYS={yt:ls.get("sig.key.yt",""),cl:ls.get("sig.key.cl","")};
+const CLAUDE_MODEL="claude-sonnet-5-5";
+async function claudeCall(prompt,web){
+  const body={model:CLAUDE_MODEL,max_tokens:4000,messages:[{role:"user",content:typeof prompt==="string"?prompt:prompt.at(-1).content}]};
+  if(web)body.tools=[{type:"web_search_20250305",name:"web_search",max_uses:5}];
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":KEYS.cl,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)});
+  if(r.status===429)throw{code:"rate_limited"};
+  if(!r.ok)throw{code:"api",message:"Claude returned "+r.status};
+  const j=await r.json();return (j.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
+}
+function pullJSON(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw{code:"api"};return JSON.parse(t.slice(a,b+1))}
+let samplerP=Promise.resolve(KEYS.cl?Object.assign(async(p,o={})=>({text:await claudeCall(p,o.webSearch)}),{json:async(p,o={})=>pullJSON(await claudeCall(p,o.webSearch))}):null);
+
+
+function drawCats(){
+  $("cats").innerHTML=CATS.map((c,i)=>`<button data-c="${i}" aria-pressed="${i===cat}"><span>0${i+1}</span>${esc(c[0])}</button>`).join("");
+  $("subs").innerHTML=CATS[cat][2].map(s=>`<button data-s="${esc(s)}" class="${cache[s]?"had":""} ${cur===s?"on":""}">${esc(s)}</button>`).join("");
+}
+function drawSavedCnt(){$("savedCnt").textContent=saved.length}
+function isSaved(u){return saved.some(x=>x.url===u)}
+
+function itemHTML(r){
+  const u=okUrl(r.url); if(!u) return "";
+  return `<li class="item"><div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title)}</a>
+  <div class="meta"><span class="t">${esc(r.type)}</span><span>${esc(r.source)}</span>${r.length?`<span>${esc(r.length)}</span>`:""}</div>
+  <p class="why">${esc(r.why)}</p></div>
+  <button class="save" data-u="${esc(u)}" aria-pressed="${isSaved(u)}" aria-label="${isSaved(u)?"Remove from saved":"Save"}">${isSaved(u)?I.marked:I.mark}</button></li>`;
+}
+function drawOut(){
+  const o=$("out");
+  if(view==="saved"){
+    o.innerHTML=`<div class="rh"><h2>Saved</h2><small>${saved.length} item${saved.length===1?"":"s"} on this phone</small></div>`+
+      (saved.length?`<ol class="list">${saved.map(itemHTML).join("")}</ol>`:`<div class="empty">Tap the bookmark on any result to keep it here.</div>`);
+    return;
+  }
+  if(busy){o.innerHTML=`<div class="busy">Searching for real, informative sources on “${esc(cur)}”… this takes about 20–40 seconds.<i></i></div>`;return}
+  const c=cur&&cache[cur];
+  if(!c){o.innerHTML=`<div class="empty">Tap a subtopic above to find the most informative videos, articles, threads and podcasts on it.</div>`;return}
+  const rows=c.items.filter(r=>type==="All"||r.type===type);
+  o.innerHTML=`<div class="rh"><h2>${esc(cur)}</h2><small>Found ${new Date(c.at).toLocaleDateString()}</small></div>
+  <div class="types scroll">${TYPES.map(t=>`<button data-t="${t}" aria-pressed="${t===type}">${t}</button>`).join("")}</div>
+  ${rows.length?`<ol class="list">${rows.map(itemHTML).join("")}</ol>`:`<div class="empty">No ${esc(type.toLowerCase())}s in this batch.</div>`}
+  <button class="again" id="again">Find fresh results</button>`;
+}
+
+function cleanItems(res,topic){return (res?.items||[]).filter(r=>okUrl(r.url)).map(r=>({title:String(r.title||"Untitled"),url:r.url,type:TYPES.includes(r.type)?r.type:"Article",source:String(r.source||""),length:String(r.length||""),why:String(r.why||""),topic}))}
+async function webJSON(prompt){const sample=await samplerP;if(!sample)throw{code:"no_sample"};return sample.json(prompt,{webSearch:true,modelTier:"default"})}
+const decode=t=>{const d=document.createElement("textarea");d.innerHTML=t;return d.value};
+const BAIT=/(you won.?t believe|shocking|insane|exposed|gone wrong|prank|reaction|react|meme|try not to|\?\?|!!|#fyp|tiktok compilation)/i;
+const isoMin=d=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d||"")||[];return (+m[1]||0)*60+(+m[2]||0)+(+m[3]||0)/60};
+async function ytItems(topic){
+  if(!KEYS.yt)throw{code:"no_key"};
+  const de=/ German$/.test(topic),q=de?topic.replace(/ German$/,"")+" Deutsch lernen":topic+" explained";
+  const base=`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&relevanceLanguage=${de?"de":"en"}&key=${encodeURIComponent(KEYS.yt)}&q=`;
+  const [a,b]=await Promise.all([fetch(base+encodeURIComponent(q)+"&maxResults=12&videoDuration=medium"),fetch(base+encodeURIComponent(q+" #shorts")+"&maxResults=5&videoDuration=short")]);
+  if(a.status===403||b.status===403)throw{code:"rate_limited"};
+  const ja=await a.json(),jb=await b.json(),seen=new Set(),rows=[];
+  for(const [list,short] of [[ja.items||[],false],[jb.items||[],true]])for(const it of list){const id=it.id?.videoId,t=decode(it.snippet?.title||"");if(!id||seen.has(id)||BAIT.test(t))continue;seen.add(id);rows.push({id,short,t,ch:decode(it.snippet.channelTitle||""),why:decode(it.snippet.description||"").split(/(?<=[.!?])\s/)[0].slice(0,160)})}
+  try{const v=await (await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${rows.map(r=>r.id).join(",")}&key=${encodeURIComponent(KEYS.yt)}`)).json();const dur={};(v.items||[]).forEach(x=>dur[x.id]=isoMin(x.contentDetails.duration));rows.forEach(r=>{const m=dur[r.id];if(m!=null){r.len=m<1?Math.round(m*60)+" sec":Math.round(m)+" min";if(m<=1)r.short=true}})}catch{}
+  const main=rows.filter(r=>!r.short).slice(0,8),sh=rows.filter(r=>r.short).slice(0,3);
+  return [...main.slice(0,3),...sh,...main.slice(3)].map(r=>({title:r.t,url:r.short?`https://www.youtube.com/shorts/${r.id}`:`https://www.youtube.com/watch?v=${r.id}`,type:r.short?"Short":"Video",source:r.ch,length:r.len||"",why:r.why||"",topic}));
+}
+async function findItems(topic,prompt){return KEYS.cl?cleanItems(await webJSON(prompt),topic):ytItems(topic)}
+function toggleSave(u){
+  if(isSaved(u)) saved=saved.filter(x=>x.url!==u);
+  else{const r=Object.values(cache).flatMap(c=>c.items).find(x=>x.url===u);if(r)saved.unshift(r)}
+  ls.set("sig.saved",saved);drawSavedCnt();
+}
+async function run(topic,force){
+  cur=topic; type="All"; view="find"; setView();
+  if(cache[topic]&&!force){drawCats();drawOut();return}
+  busy=true; drawCats(); drawOut();
+  const ctx=CATS.find(c=>c[2].includes(topic));
+  const prompt=`You curate an educational feed for a curious college student who wants ONLY informative content, no entertainment or clickbait.
+Topic: "${topic}"${ctx?` (subject: ${ctx[1]})`:""}.
+Search the web for the best real, currently available sources that genuinely teach this topic: full YouTube lectures/explainers from credible channels (university lectures, Crash Course, Kurzgesagt-style explainers, expert channels), 2-3 educational YouTube Shorts (youtube.com/shorts/ links) from credible science or education creators that teach one clear fact or idea, substantive Reddit threads (e.g. r/AskHistorians, r/AskEconomics, r/askscience answers), podcast episodes, and long-form articles from reputable outlets or academics.
+Exclude: TikToks, reaction videos, "you won't believe" titles, listicles, motivational content, meme or trend shorts, paywalled pages, and anything partisan or sensational.
+Return 10 items, mixing types, most informative first. Use only URLs you actually found. Reply with JSON only:
+{"items":[{"title":"","url":"https://...","type":"Video|Short|Article|Thread|Podcast","source":"channel, site or subreddit","length":"e.g. 18 min, 45 sec or long read, or empty","why":"one sentence on what it teaches"}]}`;
+  try{
+    const items=await findItems(topic,prompt);
+    if(!items.length) throw {message:"No sources came back."};
+    cache[topic]={at:Date.now(),items}; ls.set("sig.cache",cache);
+    busy=false; drawCats(); drawOut();
+  }catch(e){
+    busy=false; drawCats();
+    const msg=e?.code==="no_sample"?"Add a YouTube key in Settings to search. Stored results and saved items still work offline.":e?.code==="no_key"?"Add a YouTube key in Settings to search.":e?.code==="rate_limited"?"You've hit the search limit for now. Try again in a bit.":e?.code==="not_granted"?"Search wasn't allowed. Tap the subtopic again to give permission.":"Search didn't finish. Tap the subtopic to try again.";
+    $("out").innerHTML=`<div class="empty">${esc(msg)}</div>`;
+  }
+}
+function setView(){
+  $("vFind").setAttribute("aria-pressed",view==="find");$("vSaved").setAttribute("aria-pressed",view==="saved");$("vDrive").setAttribute("aria-pressed",view==="drive");
+  $("vGerman").setAttribute("aria-pressed",view==="german");
+  $("find").hidden=view!=="find";$("out").hidden=view!=="find"&&view!=="saved";$("drive").hidden=view!=="drive";$("german").hidden=view!=="german";$("vSet").setAttribute("aria-pressed",view==="settings");$("settings").hidden=view!=="settings";
+  if(view==="drive")drawDrive();if(view==="german")drawGerman();
+}
+
+/* Drive mode */
+let gen=0, dCat=ls.get("sig.dcat",cat), played=ls.get("sig.played",[]), dOn=false, dNext=null, dTopic=null;
+const ttsP=Promise.resolve(("speechSynthesis" in window)?(()=>{
+  const S=speechSynthesis;let pend=[];
+  const pick=l=>{const v=S.getVoices(),code=l==="de"?"de":"en";return v.find(x=>x.lang.startsWith(code)&&/premium|enhanced/i.test(x.name))||v.find(x=>x.lang.replace("_","-").startsWith(code==="de"?"de-DE":"en-US"))||v.find(x=>x.lang.startsWith(code))};
+  function one(line,o){return new Promise((res,rej)=>{const u=new SpeechSynthesisUtterance(line.text);const lang=line.language||o.language||"en";u.lang=lang==="de"?"de-DE":"en-US";const v=pick(lang);if(v)u.voice=v;u.rate=line.rate||o.rate||1;u.onend=()=>res();u.onerror=e=>rej({code:e.error==="interrupted"||e.error==="canceled"?"viewer_stopped":"failed"});pend.push(rej);S.speak(u)})}
+  return{speak:async(x,o={})=>{const lines=Array.isArray(x)?x:[{text:x}];for(const l of lines){if(!l.text)continue;await one(l,o)}},
+    stop:()=>{const p=pend;pend=[];S.cancel();p.forEach(r=>r({code:"viewer_stopped"}))},onState(){},pause:()=>S.pause(),resume:()=>S.resume()};
+})():null);
+function drawDrive(){$("dcats").innerHTML=CATS.map((c,i)=>`<button data-d="${i}" aria-pressed="${i===dCat}">${esc(c[0])}</button>`).join("")+`<button data-d="de" aria-pressed="${dCat==="de"}">German</button>`}
+function dNow(title,sub,text){$("dnow").innerHTML=`<b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:""}${text?`<p>${esc(text)}</p>`:""}`}
+function deLines(u){
+  const L=[{text:`German, unit ${DE.indexOf(u)+1}: ${u[1]}.`,language:"en"}];
+  u[2].forEach(p=>L.push({text:p,language:"en"}));
+  L.push({text:"Now some example sentences. Listen, then say each one out loud.",language:"en"});
+  u[3].forEach(([d,e])=>{L.push({text:d,language:"de"},{text:e,language:"en"},{text:d,language:"de",rate:.85})});
+  L.push({text:"Now the words. Try to say the German before you hear it.",language:"en"});
+  u[4].forEach(([d,e])=>{L.push({text:e,language:"en"},{text:d,language:"de"},{text:d,language:"de",rate:.85})});
+  const weak=weakCards().slice(0,8);
+  if(weak.length){L.push({text:"Quick review of words you've been missing.",language:"en"});weak.forEach(([uu,w])=>{const [d,e]=DE[uu][4][w];L.push({text:e,language:"en"},{text:d,language:"de"},{text:d,language:"de",rate:.85})})}
+  L.push({text:`That's the end of ${u[1]}.`,language:"en"});
+  return L;
+}
+async function playGerman(g,t,live){
+  while(live()){
+    let i=dTopic!=null&&typeof dTopic==="number"?dTopic:ls.get("sig.dedrive",-1)+1; dTopic=null;
+    if(i>=DE.length||i<0)i=0;
+    const u=DE[i]; ls.set("sig.dedrive",i);
+    dNow(u[1],`Now playing · German ${u[0]} · unit ${i+1} of ${DE.length}`,u[3].map(x=>x[0]+"  ·  "+x[1]).join("\n"));
+    try{await t.speak(deLines(u))}catch(e){if(g===gen){dOn=false;dNow(u[1],"Playback stopped.")}break}
+    if(g!==gen)break;
+    if(!$("dAuto").checked){dOn=false;dNow(u[1],"Finished. Tap Play for the next unit.");break}
+  }
+  if(g===gen)setPlay(false);
+}
+function pickTopic(){
+  if(dCat==="de")return (ls.get("sig.dedrive",-1)+1)%DE.length;
+  const subs=CATS[dCat][2], left=subs.filter(s=>!played.includes(s));
+  const pool=left.length?left:subs; if(!left.length) played=played.filter(s=>!subs.includes(s));
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+async function makeBriefing(topic){
+  const k="sig.brief."+topic, have=ls.get(k,null); if(have) return have;
+  const sample=await samplerP; if(!sample) throw {code:"no_sample"};
+  const r=await sample(`Write a spoken audio briefing, about 280 words, teaching "${topic}" (subject: ${CATS[dCat][1]}) to a curious college student who is driving.
+Plain spoken English only: no lists, headings, symbols, URLs or markdown. Open with one sentence on why it matters, explain the core idea with one vivid real example, mention one key thinker, study or fact, and end with one line that sticks. Neutral and accurate; for contested topics, describe the main views fairly.`,{modelTier:"default"});
+  const text=(r?.text||"").replace(/[*#_`>]/g,"").trim().slice(0,1990);
+  if(text) ls.set(k,text);
+  return text;
+}
+async function playLoop(g){
+  const t=await ttsP;const live=()=>dOn&&g===gen;
+  if(!t){dNow("Voice isn't available here","This browser has no voice output.");dOn=false;return}
+  if(dCat==="de")return playGerman(g,t,live);
+  while(live()){
+    const topic=dTopic||pickTopic(); dTopic=null;
+    dNow(topic,"Preparing briefing…");
+    let text;
+    try{text=await (dNext&&dNext.topic===topic?dNext.p:makeBriefing(topic))}catch(e){dNow("Couldn't get a briefing",e?.code==="no_sample"?NOBRIEF:e?.code==="rate_limited"?"Hit the limit for now. Try again later.":"Tap Play to try again.");dOn=false;break}
+    dNext=null; if(!live())break;
+    played.push(topic); ls.set("sig.played",played);
+    dNow(topic,`Now playing · ${CATS[dCat][0]}`,text);
+    if($("dAuto").checked){const nt=pickTopic();dNext={topic:nt,p:makeBriefing(nt).catch(()=>"")};dTopic=nt}
+    try{await t.speak(text)}catch(e){if(g===gen){dOn=false;dNow(topic,"Playback stopped.",text)}break}
+    if(g!==gen)break;
+    if(!$("dAuto").checked){dOn=false;dNow(topic,"Finished. Tap Play for another.",text)}
+  }
+  if(g===gen)setPlay(false);
+}
+$("dcats").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;dCat=b.dataset.d==="de"?"de":+b.dataset.d;ls.set("sig.dcat",dCat);dTopic=null;dNext=null;drawDrive();if(dTab==="theater")drawTheater()});
+const start=()=>{gen++;dOn=true;setPlay(true);playLoop(gen)};
+$("dPlay").addEventListener("click",()=>{if(!dOn)start()});
+$("dNext").addEventListener("click",async()=>{const t=await ttsP;dTopic=dCat==="de"?pickTopic():(dNext?.topic||pickTopic());start();t?.stop()});
+$("dStop").addEventListener("click",async()=>{gen++;dOn=false;dNext=null;dTopic=null;(await ttsP)?.stop();setPlay(false);dNow("Stopped","Tap Play to resume with a new topic.")});
+
+function setPlay(on){const b=$("dPlay");b.innerHTML=on?I.pause+"<span>Playing</span>":I.play+"<span>Play</span>";on?b.setAttribute("data-on",""):b.removeAttribute("data-on")}
+$("dNext").innerHTML=I.next;$("dStop").innerHTML=I.stop;setPlay(false);
+let dTab="listen", parked=false;
+function drawTheater(){
+  $("park").hidden=parked;$("vids").hidden=!parked;if(!parked)return;
+  if(dCat==="de"){$("vids").innerHTML=`<p class="dwarn">Pick one of the other subjects to see its videos here.</p><div class="vbar"><span></span><button id="unpark">Back to driving</button></div>`;return}
+  const subs=CATS[dCat][2], seen=new Set();
+  const vids=[...saved,...subs.flatMap(s=>cache[s]?.items||[])].filter(r=>(r.type==="Video"||r.type==="Short")&&okUrl(r.url)&&!seen.has(r.url)&&seen.add(r.url));
+  $("vids").innerHTML=(vids.length?`<div class="vgrid">${vids.map(r=>`<a class="vcard" href="${esc(r.url)}" target="_blank" rel="noopener"><b>${esc(r.title)}</b><span><i>${esc(r.type)}</i>${esc(r.source)}${r.length?" · "+esc(r.length):""}${I.ext}</span></a>`).join("")}</div>`:`<p class="dwarn">No videos stored for ${esc(CATS[dCat][0])} yet. Search a few of its subtopics in Find, then they'll show up here.</p>`)+`<div class="vbar"><span>Tap a video to play it here</span><button id="unpark">Back to driving</button></div>`;
+}
+function setDTab(t){dTab=t;$("tListen").setAttribute("aria-pressed",t==="listen");$("tTheater").setAttribute("aria-pressed",t==="theater");$("listen").hidden=t!=="listen";$("theater").hidden=t!=="theater";if(t==="theater"){parked=false;drawTheater()}}
+$("tListen").addEventListener("click",()=>setDTab("listen"));
+$("tTheater").addEventListener("click",()=>setDTab("theater"));
+$("parked").addEventListener("click",async()=>{parked=true;if(dOn){gen++;dOn=false;(await ttsP)?.stop();setPlay(false)}drawTheater()});
+$("theater").addEventListener("click",e=>{if(e.target.id==="unpark")setDTab("listen")});
+/* German course */
+const DE=[
+["A1","Greetings and introductions",["German has two words for “you”: du for friends, family and kids, and Sie (always capitalized) for strangers, teachers and anyone formal. When unsure, use Sie.","Introduce yourself with Ich heiße … (my name is) or Ich bin … (I am). Ask Wie heißt du? or, formally, Wie heißen Sie?"],[["Guten Morgen! Wie geht es Ihnen?","Good morning! How are you? (formal)"],["Hallo, ich heiße Lena.","Hi, my name is Lena."],["Woher kommst du? – Ich komme aus den USA.","Where are you from? – I'm from the USA."],["Freut mich!","Nice to meet you!"]],[["Hallo","hello"],["Guten Morgen","good morning"],["Guten Abend","good evening"],["Tschüss","bye"],["Auf Wiedersehen","goodbye (formal)"],["Danke","thanks"],["Bitte","please / you're welcome"],["Entschuldigung","excuse me / sorry"],["Ja","yes"],["Nein","no"]]],
+["A1","Sein, haben and pronouns",["Pronouns: ich (I), du (you), er / sie / es (he / she / it), wir (we), ihr (you all), sie (they), Sie (you, formal).","sein (to be): ich bin, du bist, er ist, wir sind, ihr seid, sie sind. haben (to have): ich habe, du hast, er hat, wir haben, ihr habt, sie haben.","Professions take no article: Ich bin Student, not ein Student."],[["Ich bin Student.","I am a student."],["Wir haben Zeit.","We have time."],["Bist du müde?","Are you tired?"],["Sie hat einen Bruder.","She has a brother."]],[["der Student","student"],["müde","tired"],["glücklich","happy"],["die Zeit","time"],["der Bruder","brother"],["die Schwester","sister"],["der Freund","friend / boyfriend"],["die Freundin","friend / girlfriend"],["hier","here"],["heute","today"]]],
+["A1","Numbers, time and days",["1–12: eins, zwei, drei, vier, fünf, sechs, sieben, acht, neun, zehn, elf, zwölf. From 21 up the ones come first: einundzwanzig is “one-and-twenty”.","Es ist drei Uhr means 3:00. Halb vier means 3:30: “half to four”, not half past.","Days: Montag, Dienstag, Mittwoch, Donnerstag, Freitag, Samstag, Sonntag. “On Monday” is am Montag."],[["Wie spät ist es? – Es ist halb acht.","What time is it? – It's 7:30."],["Ich bin zwanzig Jahre alt.","I'm twenty years old."],["Am Freitag habe ich frei.","On Friday I'm off."]],[["zwanzig","twenty"],["dreißig","thirty"],["hundert","hundred"],["die Uhr","clock / o'clock"],["die Woche","week"],["das Jahr","year"],["morgen","tomorrow"],["gestern","yesterday"],["früh","early"],["spät","late"]]],
+["A1","Nouns, genders and articles",["Every noun has a gender: der (masculine), die (feminine) or das (neuter), and every noun is capitalized. Learn each noun with its article.","Patterns help: words ending in -ung, -heit and -keit are die; -chen and -lein are das.","Plural “the” is always die, but plural forms vary: der Tisch → die Tische, das Buch → die Bücher, die Frau → die Frauen. “A” is ein or eine; “no / not a” is kein or keine."],[["Das ist ein Tisch.","That's a table."],["Die Zeitung ist neu.","The newspaper is new."],["Ich habe kein Auto.","I don't have a car."]],[["der Tisch","table"],["die Lampe","lamp"],["das Buch","book"],["das Auto","car"],["die Zeitung","newspaper"],["das Mädchen","girl"],["der Mann","man"],["die Frau","woman"],["das Haus","house"],["die Stadt","city"]]],
+["A1","Present tense and word order",["Regular verbs drop -en and add endings: spielen → ich spiele, du spielst, er spielt, wir spielen, ihr spielt, sie spielen.","Verb-second rule: in a statement the conjugated verb is always the second element. Start with a time word and the subject moves after the verb: Heute spiele ich Fußball.","Yes/no questions start with the verb: Spielst du Gitarre?"],[["Ich lerne Deutsch.","I'm learning German."],["Morgen arbeite ich.","Tomorrow I'm working."],["Wohnst du in Berlin?","Do you live in Berlin?"]],[["lernen","to learn"],["spielen","to play"],["wohnen","to live (reside)"],["arbeiten","to work"],["machen","to make / do"],["kaufen","to buy"],["trinken","to drink"],["kommen","to come"],["gehen","to go"],["hören","to hear / listen"]]],
+["A1","The accusative case",["The direct object, the thing receiving the action, goes in the accusative. Only masculine changes: der → den, ein → einen, kein → keinen. die, das and plurals stay the same.","Pronouns change too: mich, dich, ihn, uns, euch, sie / Sie."],[["Ich sehe den Hund.","I see the dog."],["Er kauft einen Kaffee.","He buys a coffee."],["Kennst du ihn?","Do you know him?"]],[["der Hund","dog"],["der Kaffee","coffee"],["der Apfel","apple"],["sehen","to see"],["kennen","to know (a person)"],["brauchen","to need"],["suchen","to look for"],["finden","to find"],["nehmen","to take"],["mögen","to like"]]],
+["A1","Food and ordering",["To order politely use möchte (would like): Ich möchte einen Tee, bitte. The food word goes in the accusative.","Useful lines: Was kostet das? (How much is that?) and Die Rechnung, bitte (The bill, please)."],[["Ich möchte ein Wasser, bitte.","I'd like a water, please."],["Was empfehlen Sie?","What do you recommend?"],["Zusammen oder getrennt?","Together or separate? (paying)"]],[["das Wasser","water"],["das Brot","bread"],["der Käse","cheese"],["das Fleisch","meat"],["das Gemüse","vegetables"],["die Speisekarte","menu"],["die Rechnung","bill"],["lecker","tasty"],["bestellen","to order"],["bezahlen","to pay"]]],
+["A1","Modal verbs",["Modals: können (can), müssen (must), wollen (want), dürfen (may), sollen (should), möchten (would like).","The modal sits in second position and the main verb goes to the very end, unchanged: Ich kann heute nicht kommen.","The ich and er forms have no ending and often change vowel: ich kann, er muss, ich will, er darf."],[["Ich muss jetzt gehen.","I have to go now."],["Kannst du mir helfen?","Can you help me?"],["Hier darf man nicht rauchen.","You're not allowed to smoke here."]],[["können","can"],["müssen","must / have to"],["wollen","to want"],["dürfen","may / be allowed"],["sollen","should"],["helfen","to help"],["schwimmen","to swim"],["fahren","to drive / travel"],["jetzt","now"],["leider","unfortunately"]]],
+["A2","Separable verbs and daily routine",["Many verbs have a prefix that splits off and goes to the end: aufstehen → Ich stehe um sieben Uhr auf.","Common separable prefixes: an, auf, aus, ein, mit, zu, zurück. With a modal the verb stays whole at the end: Ich muss früh aufstehen."],[["Der Zug fährt um neun ab.","The train leaves at nine."],["Ruf mich später an!","Call me later!"],["Kommst du mit?","Are you coming along?"]],[["aufstehen","to get up"],["anrufen","to call"],["einkaufen","to go shopping"],["mitkommen","to come along"],["abfahren","to depart"],["fernsehen","to watch TV"],["aufräumen","to tidy up"],["zurückkommen","to come back"],["einschlafen","to fall asleep"],["anfangen","to begin"]]],
+["A2","The dative case",["The dative marks the indirect object, usually the person receiving something: Ich gebe dem Mann das Buch.","Articles: der → dem, die → der, das → dem, plural die → den (and the noun adds -n). Pronouns: mir, dir, ihm, ihr, uns, euch, ihnen / Ihnen.","Always dative after aus, bei, mit, nach, seit, von, zu, and with verbs like helfen, danken, gefallen and gehören."],[["Ich helfe meiner Mutter.","I'm helping my mother."],["Das Buch gehört mir.","The book belongs to me."],["Ich fahre mit dem Bus.","I'm going by bus."]],[["geben","to give"],["zeigen","to show"],["schenken","to give (as a gift)"],["gefallen","to be liked by"],["gehören","to belong to"],["danken","to thank"],["die Mutter","mother"],["der Vater","father"],["die Eltern","parents"],["das Geschenk","gift"]]],
+["A2","Talking about the past (Perfekt)",["Spoken German uses the Perfekt: haben or sein plus a past participle at the end. Ich habe Pizza gegessen.","Regular participles are ge- + stem + -t (machen → gemacht). Irregular ones often end in -en (sehen → gesehen, trinken → getrunken).","Use sein for movement or a change of state: Ich bin nach Hause gegangen. Er ist eingeschlafen."],[["Was hast du am Wochenende gemacht?","What did you do on the weekend?"],["Wir sind nach München gefahren.","We drove to Munich."],["Ich habe den Film schon gesehen.","I've already seen the film."]],[["gemacht","done / made"],["gegessen","eaten"],["getrunken","drunk"],["gesehen","seen"],["gegangen","gone"],["gefahren","driven"],["geschlafen","slept"],["gekauft","bought"],["das Wochenende","weekend"],["schon","already"]]],
+["A2","Two-way prepositions",["in, an, auf, über, unter, vor, hinter, neben and zwischen take the accusative for movement to a place (wohin?) and the dative for location (wo?).","Ich lege das Buch auf den Tisch: putting it there, accusative. Das Buch liegt auf dem Tisch: it's there, dative.","Contractions: in dem → im, in das → ins, an dem → am."],[["Ich gehe ins Kino.","I'm going to the cinema."],["Ich bin im Kino.","I'm at the cinema."],["Das Bild hängt an der Wand.","The picture hangs on the wall."]],[["das Kino","cinema"],["die Wand","wall"],["der Schrank","cupboard"],["legen","to lay / put"],["liegen","to lie (be lying)"],["stellen","to stand / put upright"],["stehen","to stand"],["hängen","to hang"],["neben","next to"],["zwischen","between"]]],
+["A2","Adjective endings",["After der / die / das words the ending is mostly -e or -en: der große Hund, die kleine Katze, mit dem großen Hund.","After ein-words the adjective shows the gender when the article can't: ein großer Hund, ein kleines Haus.","With no article, the adjective takes the article's ending: kalter Kaffee, frisches Brot. After sein there's no ending at all: Der Hund ist groß."],[["Ich habe einen neuen Laptop.","I have a new laptop."],["Das ist ein schönes Auto.","That's a beautiful car."],["Sie trinkt heißen Tee.","She's drinking hot tea."]],[["groß","big"],["klein","small"],["neu","new"],["alt","old"],["schön","beautiful"],["teuer","expensive"],["billig","cheap"],["schnell","fast"],["langsam","slow"],["wichtig","important"]]],
+["B1","Subordinate clauses",["After weil (because), dass (that), wenn (if / when), ob (whether) and obwohl (although), the conjugated verb goes to the end: Ich lerne Deutsch, weil ich nach Berlin ziehen will.","Start with the subordinate clause and the main clause begins with its verb: Wenn ich Zeit habe, lese ich.","und, aber, oder and denn don't change word order."],[["Ich glaube, dass er recht hat.","I think he's right."],["Obwohl es regnet, gehen wir spazieren.","Although it's raining, we're going for a walk."],["Weißt du, ob sie kommt?","Do you know whether she's coming?"]],[["weil","because"],["dass","that"],["wenn","if / when"],["obwohl","although"],["ob","whether"],["denn","because (normal word order)"],["glauben","to believe"],["ziehen","to move (to a place)"],["recht haben","to be right"],["regnen","to rain"]]],
+["B1","Simple past for stories (Präteritum)",["Written stories and the news use the Präteritum. Regular verbs add -te: machen → ich machte, wir machten.","Irregular verbs change the stem: gehen → ging, kommen → kam, sehen → sah, finden → fand.","Even in speech, sein, haben and the modals use it: ich war, ich hatte, ich konnte."],[["Es war einmal ein König.","Once upon a time there was a king."],["Als ich klein war, wohnte ich in Hamburg.","When I was little, I lived in Hamburg."],["Gestern hatte ich keine Zeit.","Yesterday I had no time."]],[["war","was"],["hatte","had"],["ging","went"],["kam","came"],["sah","saw"],["fand","found"],["konnte","could"],["musste","had to"],["als","when (one past event)"],["damals","back then"]]],
+["B1","Konjunktiv II: wishes and politeness",["Konjunktiv II is for hypotheticals and politeness. Most verbs use würde + infinitive: Ich würde gern reisen.","Common verbs have their own forms: wäre (would be), hätte (would have), könnte (could), müsste (would have to).","Wenn ich Zeit hätte, würde ich mehr lesen. For polite requests: Könnten Sie mir helfen?"],[["Ich hätte gern einen Kaffee.","I'd like a coffee."],["Wenn ich reich wäre, würde ich die Welt bereisen.","If I were rich, I'd travel the world."],["An deiner Stelle würde ich warten.","If I were you, I'd wait."]],[["würde","would"],["wäre","would be"],["hätte","would have"],["könnte","could"],["sollte","should"],["gern","gladly"],["reisen","to travel"],["die Welt","world"],["an deiner Stelle","if I were you"],["vielleicht","maybe"]]],
+["B1","The passive voice",["The passive puts the action first, not who does it: werden + past participle at the end. Das Haus wird gebaut: the house is being built.","Past: wurde + participle. Das Auto wurde repariert. Add the doer with von + dative: von dem Mechaniker.","With a modal: Das muss heute gemacht werden."],[["Hier wird Deutsch gesprochen.","German is spoken here."],["Die Brücke wurde 1990 gebaut.","The bridge was built in 1990."],["Das Problem kann gelöst werden.","The problem can be solved."]],[["bauen","to build"],["reparieren","to repair"],["sprechen","to speak"],["lösen","to solve"],["erfinden","to invent"],["die Brücke","bridge"],["das Problem","problem"],["die Erfindung","invention"],["veröffentlichen","to publish"],["schreiben","to write"]]],
+["B1","Relative clauses",["A relative pronoun adds detail about a noun, and its verb goes to the end: Der Mann, der dort steht, ist mein Lehrer.","The pronoun takes the noun's gender and its role inside the clause: den for a masculine object, dem for dative, denen for plural dative. Der Film, den ich gesehen habe, war gut.","With a preposition: Das ist die Stadt, in der ich wohne."],[["Das ist das Buch, das ich empfehle.","That's the book I recommend."],["Die Frau, mit der ich spreche, ist Ärztin.","The woman I'm talking to is a doctor."],["Die Leute, denen ich helfe, sind nett.","The people I help are nice."]],[["der Lehrer","teacher"],["die Ärztin","doctor (woman)"],["die Leute","people"],["nett","nice"],["empfehlen","to recommend"],["dort","there"],["der Grund","reason"],["die Erfahrung","experience"],["das Ziel","goal"],["erklären","to explain"]]]
+];
+const LV={A1:"Fundamentals",A2:"Elementary",B1:"Intermediate"};
+let deProg=ls.get("sig.de",{}), deU=null, deTab="learn", fc=null, qz=null, deRev=false, srs=ls.get("sig.srs",{}), dm=null, dmBusy=false;
+const GAPS=[0,1,3,7,14,30,60];
+function today(){const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)}
+function grade(u,w,ok){const k=u+":"+w,x=srs[k]||{b:0,d:0,n:0};x.n++;x.b=ok?Math.min(x.b+1,GAPS.length-1):0;x.d=today()+GAPS[x.b];srs[k]=x;ls.set("sig.srs",srs)}
+function dueCards(){const t=today();return Object.entries(srs).filter(([,x])=>x.d<=t).sort((a,b)=>a[1].d-b[1].d).map(([k])=>k.split(":").map(Number)).filter(([u,w])=>DE[u]?.[4][w])}
+function weakCards(){return Object.entries(srs).filter(([,x])=>x.b<=1).sort((a,b)=>a[1].b-b[1].b||b[1].n-a[1].n).map(([k])=>k.split(":").map(Number)).filter(([u,w])=>DE[u]?.[4][w])}
+function curLevel(){const i=DE.findIndex((_,j)=>!deDone(j));return DE[i<0?DE.length-1:i][0]}
+function deDone(i){return (deProg[i]?.best||0)>=75}
+function drawGerman(){
+  const g=$("german");
+  if(deU===null){
+    const due=dueCards().length;dm=dm||{lvl:curLevel(),q:""};
+    const mk="de:"+dm.lvl+":"+(dm.q.trim().toLowerCase()||"general"),mc=cache[mk];
+    g.innerHTML=`<div class="gh"><h2>German</h2><p>Fundamentals to intermediate · A1 → B1</p></div>
+    <div class="gtop">
+      <div class="gbox"><b>${due?`${due} word${due===1?"":"s"} due`:"Nothing due today"}</b><p>${due?"Words come back on a 1, 3, 7, 14 and 30-day schedule. Miss one and it starts over.":"Practice a unit's words and they'll come back here on a 1, 3, 7, 14 and 30-day schedule."}</p><button class="gbtn red" id="gRev" ${due?"":"disabled"}>Review now</button></div>
+      <div class="gbox" id="gMedia"><b>German media</b><p>Real German videos, podcasts and easy news at your level.</p>
+        <div class="glvl">${["A1","A2","B1"].map(l=>`<button data-ml="${l}" aria-pressed="${dm.lvl===l}">${l}</button>`).join("")}</div>
+        <form id="gmForm" class="gmf"><input id="gmQ" type="search" value="${esc(dm.q)}" placeholder="Topic (optional), e.g. food" aria-label="Media topic"><button class="gbtn red" type="submit">Find</button></form>
+      </div>
+    </div>
+    <div id="gmOut">${dmBusy?`<div class="busy">Finding German media at ${esc(dm.lvl)}…<i></i></div>`:dm.err?`<div class="empty">${esc(dm.err)}</div>`:mc?`<div class="rh"><h2>${esc(dm.lvl)}${dm.q.trim()?" · "+esc(dm.q.trim()):""}</h2><small>Found ${new Date(mc.at).toLocaleDateString()}</small></div><ol class="list">${mc.items.map(itemHTML).join("")}</ol>`:""}</div>`+
+    ["A1","A2","B1"].map(l=>{const us=DE.map((u,i)=>[u,i]).filter(([u])=>u[0]===l),d=us.filter(([,i])=>deDone(i)).length;
+      return `<div class="glv"><div class="glh"><b>${l} <span>${LV[l]}</span></b><small>${d} of ${us.length} passed</small></div><div class="gbar"><i style="width:${Math.round(d/us.length*100)}%"></i></div>
+      <ol class="gunits">${us.map(([u,i])=>`<li><button data-u="${i}"><span class="gn">${i+1}</span><span class="gt">${esc(u[1])}</span>${deDone(i)?`<span class="gok">${I.check}</span>`:deProg[i]?.best!=null?`<span class="gsc">${deProg[i].best}%</span>`:""}</button></li>`).join("")}</ol></div>`}).join("");
+    return;
+  }
+  if(deRev){
+    g.innerHTML=`<button class="gback" id="gBack">${I.back}<span>German</span></button><div class="gh"><h2>Review</h2><p>Spaced repetition across all units</p></div><div id="gBody"></div>`;
+    drawCards($("gBody"));return;
+  }
+  const u=DE[deU];
+  g.innerHTML=`<button class="gback" id="gBack">${I.back}<span>All units</span></button>
+  <div class="gh"><h2>${esc(u[1])}</h2><p>Unit ${deU+1} · ${u[0]} ${LV[u[0]]}</p></div>
+  <nav class="gtabs">${[["learn","Learn"],["words","Words"],["quiz","Quiz"]].map(([k,n])=>`<button data-gt="${k}" aria-pressed="${deTab===k}">${n}</button>`).join("")}</nav><div id="gBody"></div>`;
+  drawGBody();
+}
+function say(i,txt){return `<button class="gsay" data-say="${esc(txt)}" aria-label="Listen">${I.speak}</button>`}
+function drawCards(b){
+  const key=deRev?"rev":"u"+deU;
+  if(!fc||fc.key!==key){const cards=deRev?dueCards().slice(0,40):DE[deU][4].map((_,w)=>[deU,w]);fc={key,cards,total:cards.length,flip:false}}
+  if(!fc.cards.length){
+    b.innerHTML=deRev?`<div class="gcard done"><b>Review done</b><span>Next words come back on schedule.</span></div><div class="grow"><button class="gbtn" id="gBack2">Back to German</button></div>`
+    :`<div class="gcard done"><b>All ${fc.total} words done</b><span>They'll come back for review in a day.</span></div><div class="grow"><button class="gbtn" id="fcAgain">Go through again</button><button class="gbtn red" data-gt="quiz">Take the quiz</button></div>`;return}
+  const [uu,w]=fc.cards[0],[d,e]=DE[uu][4][w];
+  b.innerHTML=`<p class="gcount">${fc.total-fc.cards.length+1} of ${fc.total}${deRev?` · unit ${uu+1}`:""} · tap the card to flip</p>
+  <button class="gcard" id="fcCard"><b lang="de">${esc(d)}</b>${fc.flip?`<span>${esc(e)}</span>`:`<span class="gm">What does it mean?</span>`}</button>
+  <div class="grow">${say(0,d)}<button class="gbtn" id="fcAgainOne">Again</button><button class="gbtn red" id="fcGot">Got it</button></div>`;
+}
+function drawGBody(){
+  const u=DE[deU],b=$("gBody");
+  if(deTab==="learn"){
+    b.innerHTML=`<div class="gnotes">${u[2].map(p=>`<p>${esc(p)}</p>`).join("")}</div><h3>Examples</h3><ul class="gex">${u[3].map(([d,e])=>`<li>${say(0,d)}<div><b lang="de">${esc(d)}</b><span>${esc(e)}</span></div></li>`).join("")}</ul><div class="grow"><button class="gbtn red" data-gt="words">Practice the words</button><button class="gbtn" data-dmu="${deU}">German media for this unit</button></div>`;
+  }else if(deTab==="words"){
+    drawCards(b);
+  }else{
+    if(!qz||qz.u!==deU){b.innerHTML=`<div class="gnotes"><p>Eight questions on this unit: grammar, word order and vocabulary. Score 75% or better to pass it.</p></div><button class="gnext" id="qzGo">Start quiz</button>${deProg[deU]?.best!=null?`<p class="gcount">Best so far: ${deProg[deU].best}%</p>`:""}`;return}
+    if(qz.loading){b.innerHTML=`<div class="busy">Writing your quiz…<i></i></div>`;return}
+    if(qz.i>=qz.qs.length){const pct=Math.round(qz.score/qz.qs.length*100);
+      b.innerHTML=`<div class="gcard done"><b>${pct}%</b><span>${qz.score} of ${qz.qs.length} correct · ${pct>=75?"Unit passed":"75% passes the unit"}</span></div><div class="grow"><button class="gbtn" id="qzGo">New quiz</button>${deU<DE.length-1?`<button class="gbtn red" id="gNextU">Next unit</button>`:""}</div>`;return}
+    const q=qz.qs[qz.i];
+    b.innerHTML=`<p class="gcount">Question ${qz.i+1} of ${qz.qs.length}</p><p class="gq">${esc(q.q)}</p>
+    <div class="gopts">${q.o.map((o,j)=>{let c="";if(qz.pick!=null){if(j===q.a)c="right";else if(j===qz.pick)c="wrong"}return `<button data-o="${j}" class="${c}" ${qz.pick!=null?"disabled":""}>${esc(o)}</button>`}).join("")}</div>
+    ${qz.pick!=null?`<p class="gexp">${esc(q.e)}</p><button class="gnext" id="qzNext">${qz.i+1<qz.qs.length?"Next question":"See score"}</button>`:""}`;
+  }
+}
+function offlineQuiz(u){
+  const all=DE.flatMap(x=>x[4]);
+  return u[4].slice().sort(()=>Math.random()-.5).slice(0,8).map(([d,e])=>{
+    const wrong=all.filter(w=>w[1]!==e).sort(()=>Math.random()-.5).slice(0,3).map(w=>w[1]);
+    const o=[e,...wrong].sort(()=>Math.random()-.5);
+    return {q:`What does “${d}” mean?`,o,a:o.indexOf(e),e:`${d} means “${e}”.`};
+  });
+}
+async function startQuiz(){
+  const u=DE[deU];qz={u:deU,loading:true,qs:[],i:0,score:0,pick:null};drawGBody();
+  const sample=await samplerP;let qs=null;
+  if(sample){try{
+    const r=await sample.json(`Write a German quiz for an English-speaking learner at CEFR ${u[0]}, unit "${u[1]}".
+Unit notes: ${u[2].join(" ")}
+Unit vocabulary: ${u[4].map(v=>v[0]+" = "+v[1]).join("; ")}
+Write 8 multiple-choice questions with 4 options each: mostly fill-in-the-blank German sentences testing this unit's grammar (use ___ for the blank), plus translation and word-order questions. Exactly one option must be correct; check the German carefully. Only use grammar at or below ${u[0]}.
+Reply with JSON only: {"qs":[{"q":"question text","o":["","","",""],"a":0,"e":"one-sentence explanation in English"}]}`,{modelTier:"default"});
+    qs=(r?.qs||[]).filter(x=>x&&typeof x.q==="string"&&Array.isArray(x.o)&&x.o.length>=2&&Number.isInteger(x.a)&&x.a>=0&&x.a<x.o.length).map(x=>({q:x.q,o:x.o.map(String),a:x.a,e:String(x.e||"")}));
+  }catch{}}
+  if(!qs||qs.length<4)qs=offlineQuiz(u);
+  qz.qs=qs;qz.loading=false;drawGBody();
+}
+async function findMedia(){
+  if(dmBusy)return;dmBusy=true;drawGerman();$("gMedia")?.scrollIntoView({block:"start"});
+  const lvl=dm.lvl,q=dm.q.trim(),mk="de:"+lvl+":"+(q.toLowerCase()||"general");
+  const prompt=`Find real German-language learning media for an English-speaking learner at CEFR ${lvl}${q?` about "${q}"`:""}.
+Search the web for currently available: YouTube videos from channels made for learners (Easy German, Nicos Weg by DW, Deutsch mit Marija, Learn German with Anja and similar), 1-2 YouTube Shorts (youtube.com/shorts/ links) teaching one German phrase or rule, podcast episodes for learners (e.g. Slow German, Coffee Break German, Easy German Podcast), and easy-German reading such as DW "Langsam gesprochene Nachrichten" or nachrichtenleicht.de. Match difficulty to ${lvl}: ${lvl==="A1"?"slow speech, subtitles, very basic vocabulary":lvl==="A2"?"everyday topics, clear speech, simple past":"natural speed, opinions, news and culture"}.
+Exclude content in English that only talks about German, clickbait, and paywalled pages.
+Return 8 items, most useful first. Use only URLs you actually found. Reply with JSON only:
+{"items":[{"title":"","url":"https://...","type":"Video|Short|Article|Podcast","source":"channel or site","length":"e.g. 12 min, or empty","why":"one sentence on what it practices"}]}`;
+  dm.err="";try{const items=await findItems((q||"German "+lvl)+" German",prompt);if(items.length){cache[mk]={at:Date.now(),items};ls.set("sig.cache",cache)}else dm.err="Nothing came back. Try another topic."}catch(e){dm.err=e?.code==="no_sample"?"Add a YouTube key in Settings to search.":e?.code==="no_key"?"Add a YouTube key in Settings to search.":"Search didn't finish. Try again."}
+  dmBusy=false;drawGerman();
+}
+$("german").addEventListener("submit",e=>{if(e.target.id!=="gmForm")return;e.preventDefault();dm.q=$("gmQ").value;findMedia()});
+async function speakDe(t){const tts=await ttsP;if(!tts)return;try{await tts.speak(t,{language:"de"})}catch{}}
+$("german").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.u!=null){deU=+b.dataset.u;deTab="learn";drawGerman();scrollTo(0,0);return}
+  if(b.id==="gBack"){deU=null;deRev=false;fc=null;drawGerman();return}
+  if(b.dataset.gt){deTab=b.dataset.gt;drawGerman();return}
+  if(b.dataset.say){speakDe(b.dataset.say);return}
+  if(b.id==="fcCard"){fc.flip=!fc.flip;drawGBody();return}
+  if(b.id==="fcGot"){const c=fc.cards.shift();grade(c[0],c[1],true);fc.flip=false;drawCards($("gBody"));return}
+  if(b.id==="fcAgainOne"){const c=fc.cards.shift();grade(c[0],c[1],false);fc.cards.push(c);fc.flip=false;drawCards($("gBody"));return}
+  if(b.id==="fcAgain"){fc=null;drawGBody();return}
+  if(b.id==="gRev"){deRev=true;fc=null;drawGerman();scrollTo(0,0);return}
+  if(b.id==="gBack2"){deRev=false;fc=null;drawGerman();return}
+  if(b.dataset.ml){dm.lvl=b.dataset.ml;dm.q=$("gmQ").value;drawGerman();return}
+  if(b.dataset.dmu!=null){const u=DE[+b.dataset.dmu];dm={lvl:u[0],q:u[1]};deU=null;deRev=false;findMedia();return}
+  if(b.classList.contains("save")){toggleSave(b.dataset.u);drawGerman();return}
+  if(b.id==="qzGo"){startQuiz();return}
+  if(b.dataset.o!=null&&qz&&qz.pick==null){qz.pick=+b.dataset.o;if(qz.pick===qz.qs[qz.i].a)qz.score++;drawGBody();return}
+  if(b.id==="qzNext"){qz.i++;qz.pick=null;if(qz.i>=qz.qs.length){const pct=Math.round(qz.score/qz.qs.length*100);deProg[deU]={best:Math.max(pct,deProg[deU]?.best||0)};ls.set("sig.de",deProg)}drawGBody();return}
+  if(b.id==="gNextU"){deU++;deTab="learn";qz=null;fc=null;drawGerman();scrollTo(0,0)}
+});
+$("vGerman").addEventListener("click",()=>{view="german";setView()});
+$("vDrive").addEventListener("click",()=>{view="drive";setView()});
+
+$("cats").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;cat=+b.dataset.c;ls.set("sig.cat",cat);drawCats()});
+$("subs").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b&&!busy)run(b.dataset.s)});
+$("ask").addEventListener("submit",e=>{e.preventDefault();const v=$("q").value.trim();if(v&&!busy)run(v)});
+$("vFind").addEventListener("click",()=>{view="find";setView();drawOut()});
+$("vSaved").addEventListener("click",()=>{view="saved";setView();drawOut()});
+$("out").addEventListener("click",e=>{
+  const t=e.target.closest("[data-t]");if(t){type=t.dataset.t;drawOut();return}
+  if(e.target.id==="again"&&!busy){run(cur,true);return}
+  const s=e.target.closest(".save");if(!s)return;
+  toggleSave(s.dataset.u);drawOut();
+});
+addEventListener("claude:export",e=>e.detail.setRows(".list",(view==="saved"?saved:(cache[cur]?.items||[])).map(r=>({Title:r.title,Type:r.type,Source:r.source,Link:r.url,Why:r.why}))));
+
+drawCats();drawSavedCnt();setView();drawOut();
+
+/* mini player */
+const P={x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',m:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',c:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'};
+function ytId(u){try{const x=new URL(u),h=x.hostname;if(/(^|\.)youtu\.be$/.test(h))return x.pathname.slice(1)||null;if(!/(^|\.)youtube\.com$/.test(h))return null;const s=x.pathname.match(/\/(shorts|embed|live)\/([\w-]{6,})/);return s?s[2]:x.searchParams.get("v")}catch{return null}}
+function mpSet(full){const m=$("mp");m.classList.toggle("full",full);$("mpX").innerHTML=full?P.m:P.x;$("mpX").setAttribute("aria-label",full?"Minimize":"Expand")}
+function play(url,title,full){
+  const id=ytId(url);if(!id)return false;
+  $("mpv").innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&playsinline=1&rel=0&modestbranding=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(title)}"></iframe>`;
+  $("mpt").textContent=title||"";$("mp").classList.toggle("short",/\/shorts\//.test(url));$("mp").hidden=false;document.body.classList.add("mpon");mpSet(!!full);return true;
+}
+$("mpC").innerHTML=P.c;
+$("mpX").addEventListener("click",()=>mpSet(!$("mp").classList.contains("full")));
+$("mpC").addEventListener("click",()=>{$("mp").hidden=true;$("mpv").innerHTML="";document.body.classList.remove("mpon")});
+document.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(!a)return;const t=a.querySelector("b")?.textContent||a.textContent;if(play(a.href,t.trim(),a.classList.contains("vcard")||$("mp").classList.contains("full")))e.preventDefault()},true);
+
+/* settings */
+$("kYT").value=KEYS.yt;$("kCl").value=KEYS.cl;
+$("kSave").addEventListener("click",()=>{ls.set("sig.key.yt",$("kYT").value.trim());ls.set("sig.key.cl",$("kCl").value.trim());$("kMsg").textContent="Saved. Reloading…";$("kMsg").className="sok";setTimeout(()=>location.reload(),600)});
+$("impGo").addEventListener("click",()=>{
+  const t=$("imp").value.trim();try{if(!t.startsWith("SIGNAL1:"))throw 0;const o=JSON.parse(t.slice(8));let n=0;for(const [k,v] of Object.entries(o))if(/^sig\./.test(k)&&!/^sig\.key\./.test(k)&&typeof v==="string"){localStorage.setItem(k,v);n++}
+    $("impMsg").textContent=`Imported ${n} items. Reloading…`;$("impMsg").className="sok";setTimeout(()=>location.reload(),800)}catch{$("impMsg").textContent="That doesn't look like Signal data. Copy it again from the Claude version.";$("impMsg").className=""}
+});
+$("vSet").addEventListener("click",()=>{view="settings";setView()});
+if(!KEYS.yt&&!KEYS.cl&&!Object.keys(cache).length){view="settings";setView()}
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
